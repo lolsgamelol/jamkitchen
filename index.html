@@ -3864,7 +3864,7 @@ const ING = { // id: [name, emoji, colour, store, cap]
   blackcake:['Black Cake','🎂','#2e1a20','fridge',6], sweetpotpud:['Sweet Potato Pudding','🍮','#8a4a3a','fridge',6], rumcake:['Rum Cake','🍰','#c98a3c','fridge',6],
   goat:['Goat','🐐','#9b6a4a','fridge',6], oxtail:['Oxtail','🦴','#7a4a3a','fridge',6], fish:['Fish','🐟','#5aa0c8','fridge',8],
   rice:['Rice','🍚','#f1ede0','cupboard',8], peas:['Kidney Beans','🫘','#a8322d','cupboard',6], potato:['Irish Potato','🥔','#c9a66b','pantry',6],
-  plantain:['Plantain','🍌','#e5c93a','pantry',8], saltfish:['Saltfish','🐠','#c9b79c','fridge',6], salt:['Salt','🧂','#eeeeee','cupboard',10], oil:['Cooking Oil','🛢️','#d9b21a','cupboard',8], flour:['Flour','🌾','#e8dcc0','cupboard',8],
+  plantain:['Plantain','🍌','#e5c93a','pantry',8], salt:['Salt','🧂','#eeeeee','cupboard',10], oil:['Cooking Oil','🛢️','#d9b21a','cupboard',8], flour:['Flour','🌾','#e8dcc0','cupboard',8],
   jerk:['Jerk Seasoning','🔥','#7a2e12','cupboard',8], curry:['Curry Powder','🟡','#e0a920','cupboard',8],
   cutonion:['Cut Onion','🔪🧅','#e6d3ef','prep',0], cutcarrot:['Cut Carrot','🔪🥕','#f6d2a8','prep',0], cutpotato:['Cut Potato','🔪🥔','#efe0bd','prep',0],
   jerkchickenmix:['Jerk Chicken Mix','🥣','#c98a4b','prep',0], jerkporkmix:['Jerk Pork Mix','🥣','#c4566b','prep',0], currygoatmix:['Curry Goat Mix','🥣','#e0a920','prep',0], dumplingmix:['Dumpling Dough','🥣','#e8dcc0','prep',0],
@@ -3879,7 +3879,7 @@ const DISH = {
   currygoat:{n:'Curry Goat',e:'🐐',v:'pot',bowl:['goat','curry','salt'],mix:'currygoatmix',i:['currygoatmix'],t:30,p:4,$:11,c:'#c78418',row:0},
   oxtail:{n:'Oxtail',e:'🦴',v:'pot',i:['oxtail','cutonion','peas','salt'],t:30,p:4,$:13,c:'#4d2a1c',row:0},
   fish:{n:'Fried Fish',e:'🐟',v:'fry',i:['fish','oil','cutcarrot','cutonion','salt'],t:10,p:4,$:10,c:'#c9a15a',row:0},
-  ackeesaltfish:{n:'Ackee & Saltfish',e:'🥘',v:'pot',i:['ackee','saltfish','cutonion','salt'],t:10,p:4,$:12,c:'#e8c94a',row:0},
+  ackeesaltfish:{n:'Ackee & Saltfish',e:'🥘',v:'pot',i:['ackee','fish','cutonion','salt'],t:10,p:4,$:12,c:'#e8c94a',row:0},
   rice:{n:'White Rice',e:'🍚',v:'pot',i:['rice','water','salt'],t:10,p:6,$:2,c:'#efece0',row:1},
   riceandpeas:{n:'Rice & Peas',e:'🫘',v:'pot',i:['rice','water','peas','salt'],t:10,p:6,$:3,c:'#b0564a',row:1},
   plantain:{n:'Plantain',e:'🍌',v:'fry',i:['plantain','oil','salt'],t:10,p:6,$:3,c:'#e7c53a',row:1},
@@ -4188,15 +4188,15 @@ const trayLocked = id => !(state.unlocked||{})[id];
 const effQ = (pt)=>pt.q*(1-clamp((state.time-pt.t-45)/160,0,.45));
 function avgQ(T){ return T.portions.length? T.portions.reduce((a,p)=>a+effQ(p),0)/T.portions.length : 0; }
 
-// ----- cooking area: 4 stoves + BBQ grill + microwave -----
-const SLOT_TYPES=['stove','stove','stove','stove','bbq','micro'], SLOT_LEVEL=[1,1,3,6,1,2,1,1,1];
+// ----- cooking area: 3 stoves + BBQ grill + microwave -----
+const SLOT_TYPES=['stove','stove','stove','bbq','micro'], SLOT_LEVEL=[1,1,3,1,2,1,1,1];
 const slotFor=v=>({pot:'stove',fry:'stove',bbq:'bbq',micro:'micro'})[v];
 function buildStove(){
   const g=mk('stove',.38);
-  const body=box(2.3,.88,.75,0x30343a,{metal:.4}); body.position.set(.05,.44,0); g.add(body);
-  const top=box(2.36,.04,.8,0x1c1e22,{metal:.6}); top.position.set(.05,.9,0); g.add(top);
+  const body=box(2.05,.88,.75,0x30343a,{metal:.4}); body.position.set(.05,.44,0); g.add(body);
+  const top=box(2.11,.04,.8,0x1c1e22,{metal:.6}); top.position.set(.05,.9,0); g.add(top);
   const tl=makeLabel(.6,.12,400); tl.draw((x,p)=>{p.bg('rgba(10,10,10,.75)','#f84');p.text('COOKING AREA',p.c.width/2,p.c.height/2,Math.round(p.c.height*.5),'#ffb070','center');}); tl.mesh.position.set(.05,.75,.39); g.add(tl.mesh);
-  const XS=[-.88,-.56,-.24,.08,.45,.95];
+  const XS=[-.78,-.46,-.14,.3,.8];
   SLOT_TYPES.forEach((t,i)=>{ const x=XS[i]; let v;
     if(t==='stove'){ const puck=cyl(.14,.012,0x111111); puck.position.set(x,.926,0); g.add(puck); const ring=cyl(.09,.014,0xd04020,16); ring.position.set(x,.93,0); g.add(ring); v=cyl(.12,.15,0x8d9199); v.position.set(x,1.0,0); }
     else if(t==='bbq'){ v=box(.5,.2,.36,0x1d1d1f,{metal:.5}); v.position.set(x,1.0,0); const coal=box(.44,.02,.3,0xff5a1a); coal.position.set(x,1.105,0); g.add(coal);
@@ -4210,7 +4210,7 @@ function buildStove(){
     slots.push(S); v.userData.it={kind:'slot',slot:S,tip:()=>slotTip(S),onDown:(p)=>onSlot(p,S)}; INTER.push(v);
   });
   // utensil rack above the cooking area
-  const board=box(2.2,.55,.04,0x6b4a2b); board.position.set(.05,1.95,-.3); g.add(board);
+  const board=box(1.95,.55,.04,0x6b4a2b); board.position.set(.05,1.95,-.3); g.add(board);
   const rt=makeLabel(.5,.1,400); rt.draw((x,p)=>{p.bg('rgba(10,10,10,.75)','#c9ced4');p.text('UTENSILS',p.c.width/2,p.c.height/2,Math.round(p.c.height*.5),'#e6eaee','center');}); rt.mesh.position.set(.05,2.3,-.27); g.add(rt.mesh);
   ['pot','pan','spoon','flipper'].forEach((id,i)=>{ const x=-.7+i*.5; const m=toolMesh(id,.15); m.position.set(x,1.98,-.2); g.add(m);
     const nl=makeLabel(.3,.06,500); nl.draw((c,p)=>p.text(TOOLS[id][0],p.c.width/2,p.c.height/2,26,'#fff','center')); nl.mesh.position.set(x,1.83,-.18); g.add(nl.mesh);
@@ -4271,11 +4271,25 @@ function rayWall(o,dir){ let best=null; for(const d of wallList()){ const den=di
   const p=o.clone().addScaledVector(dir,t); const l=p.clone().applyMatrix4(d.inv); if(!inPoly([l.x,l.z],d.poly))continue; if(!best||t<best.t) best={t,p,n:new THREE.Vector3(d.n.x,0,d.n.z).normalize()}; } return best; }
 function rayFloor(o,dir){ if(dir.y>-.02)return null; const t=-o.y/dir.y; if(t>8)return null; return o.clone().addScaledVector(dir,t); }
 
-const DIM={counter:[2,.95,1],stove:[2.3,.9,.75],sink:[.9,.95,.6],prep:[1.5,.9,.6],storage:[1.7,1.8,.5]};
+const DIM={counter:[2,.95,1],stove:[2.05,.9,.75],sink:[.9,.95,.6],prep:[1.5,.9,.6],storage:[1.7,1.8,.5]};
 const PLACE_NAME={counter:'HOT DISPLAY',stove:'COOKING AREA',sink:'SINK',prep:'PREP TABLE',storage:'STORAGE'};
 const PLACE_KEYS=['counter','stove','prep','sink','storage'];
-const PLACE_HELP={counter:'Stand where you will serve. Point at the FLOOR in front of you for the HOT DISPLAY.',stove:'Point at the floor or a wall for the COOKING AREA (4 stoves, BBQ, microwave).',sink:'Point at a WALL for the SINK (water tap).',prep:'Point at the floor or a wall for the PREP TABLE (2 mixing bowls + chopping board).',
+const PLACE_HELP={counter:'Stand where you will serve. Point at the FLOOR in front of you for the HOT DISPLAY.',stove:'Point at the floor or a wall for the COOKING AREA (3 stoves, BBQ, microwave).',sink:'Point at a WALL for the SINK (water tap).',prep:'Point at the floor or a wall for the PREP TABLE (2 mixing bowls + chopping board).',
   storage:'Point at a WALL for the STORAGE tower: fridge, pantry and cupboard.'};
+// ---- footprints: every unit keeps its own floor space; nothing may overlap ----
+const FOOT={}, FOOT_PAD=.12;
+function footprint(key){ if(FOOT[key])return FOOT[key]; const g=K[key].g; const sp=g.position.clone(), sr=g.rotation.y; g.position.set(0,0,0); g.rotation.y=0; world.updateMatrixWorld(true);
+  const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(); const bb=new THREE.Box3(), t=new THREE.Box3(); let any=false;
+  g.traverse(o=>{ if(!o.isMesh||!o.geometry)return; for(let a=o;a;a=a.parent){ if(a===g)break; if(Lady.yaw&&a===Lady.yaw)return; }
+    if(!o.geometry.boundingBox)o.geometry.computeBoundingBox(); t.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).applyMatrix4(inv); if(t.min.y>1.0||t.max.y<.05)return; bb.union(t); any=true; });
+  g.position.copy(sp); g.rotation.y=sr; world.updateMatrixWorld(true);
+  const f=any?{x0:bb.min.x-FOOT_PAD,x1:bb.max.x+FOOT_PAD,z0:bb.min.z-FOOT_PAD,z1:bb.max.z+FOOT_PAD}:{x0:-1,x1:1,z0:-.4,z1:.4}; FOOT[key]=f; return f; }
+function footPoly(key,pos,yaw){ const f=footprint(key), c=Math.cos(yaw), s=Math.sin(yaw);
+  return [[f.x0,f.z0],[f.x1,f.z0],[f.x1,f.z1],[f.x0,f.z1]].map(([x,z])=>[pos.x+x*c+z*s,pos.z-x*s+z*c]); }
+function polyHit(A,B){ for(const P of [A,B]) for(let i=0;i<4;i++){ const a=P[i],b=P[(i+1)%4]; const nx=b[1]-a[1], nz=a[0]-b[0];
+  let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9; A.forEach(p=>{const d=p[0]*nx+p[1]*nz;a0=Math.min(a0,d);a1=Math.max(a1,d);}); B.forEach(p=>{const d=p[0]*nx+p[1]*nz;b0=Math.min(b0,d);b1=Math.max(b1,d);});
+  if(a1<=b0||b1<=a0)return false; } return true; }
+function blockedBy(key,pose){ const A=footPoly(key,pose.pos,pose.yaw); for(const k of PLACE_KEYS){ if(k===key||!K[k]||!K[k].placed)continue; if(polyHit(A,footPoly(k,K[k].g.position,K[k].g.rotation.y)))return k; } return null; }
 function poseFromRay(key,p){ camera.getWorldPosition(headP); const hd=K[key].hd;
   if(key!=='counter'){ const w=rayWall(p.o,p.d); if(w){ const pos=w.p.clone().addScaledVector(w.n,hd+.02); pos.y=0; return {pos,yaw:Math.atan2(w.n.x,w.n.z),wall:true}; } }
   const f=rayFloor(p.o,p.d); if(!f) return null; f.y=0; return {pos:f,yaw:Math.atan2(headP.x-f.x,headP.z-f.z)}; }
@@ -4283,21 +4297,26 @@ function putUnit(key,pose){ const u=K[key]; u.g.position.copy(pose.pos); u.g.rot
 const ghost=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0x44ff88,transparent:true,opacity:.35})); ghost.visible=false; scene.add(ghost);
 let placeIdx=0, lastPtr=null;
 function updateGhost(){ if(phase!=='place'){ghost.visible=false;return;} const key=PLACE_KEYS[placeIdx]; const p=lastPtr||ptrs[0]; if(!p){return;}
-  const pose=poseFromRay(key,p); if(!pose){ghost.visible=false;return;} const D=DIM[key]; ghost.visible=true; ghost.scale.set(D[0],D[1],D[2]); ghost.position.set(pose.pos.x,D[1]/2,pose.pos.z); ghost.rotation.y=pose.yaw; ghost.material.color.set(pose.wall?0x44ff88:0xffcc44); }
+  const pose=poseFromRay(key,p); if(!pose){ghost.visible=false;return;} const D=DIM[key], f=footprint(key), c=Math.cos(pose.yaw), s=Math.sin(pose.yaw), cx=(f.x0+f.x1)/2, cz=(f.z0+f.z1)/2;
+  ghost.visible=true; ghost.scale.set(f.x1-f.x0,D[1],f.z1-f.z0); ghost.position.set(pose.pos.x+cx*c+cz*s,D[1]/2,pose.pos.z-cx*s+cz*c); ghost.rotation.y=pose.yaw;
+  ghost.material.color.set(blockedBy(key,pose)?0xff4444:pose.wall?0x44ff88:0xffcc44); }
 function onEmptyDown(p){ lastPtr=p; if(phase!=='place')return; const key=PLACE_KEYS[placeIdx]; const pose=poseFromRay(key,p); if(!pose){sfx('bad');return;}
+  const bl=blockedBy(key,pose); if(bl){ sfx('bad'); p.pulse(.8,80); floatText(pose.pos.clone().setY(1.2),'Too close to the '+PLACE_NAME[bl],'#ff7a6a',.16); return; }
   putUnit(key,pose); sfx('drop'); p.pulse(.6,50); placeIdx++; if(placeIdx>=PLACE_KEYS.length) finishPlacement(); setupDraw(); }
 function undoPlace(){ if(phase!=='place'||placeIdx===0)return; placeIdx--; const k=K[PLACE_KEYS[placeIdx]]; k.g.visible=false; k.placed=false; sfx('click'); setupDraw(); }
 function onSqueeze(){ if(phase==='place') undoPlace(); }
-function autoPlace(){ // place whatever is left: walls if scanned, else ring around the player
+function autoPlace(){ // place whatever is left: walls if scanned, else ring around the player. Units never overlap.
   camera.getWorldPosition(headP); const fwd=new THREE.Vector3(); camera.getWorldDirection(fwd); fwd.y=0; if(fwd.lengthSq()<.01)fwd.set(0,0,-1); fwd.normalize();
-  const base=Math.atan2(fwd.x,fwd.z); const walls=wallList().filter(d=>d.c.distanceTo(headP)<5).sort((a,b)=>a.c.distanceTo(headP)-b.c.distanceTo(headP)); let wi=0; const used={};
-  for(let i=placeIdx;i<PLACE_KEYS.length;i++){ const key=PLACE_KEYS[i], hd=K[key].hd; let pose;
-    if(key==='counter'){ const pos=headP.clone().addScaledVector(fwd,1.35); pos.y=0; pose={pos,yaw:Math.atan2(headP.x-pos.x,headP.z-pos.z)}; }
-    else if(walls.length){ const w=walls[wi%walls.length]; const n=new THREE.Vector3(w.n.x,0,w.n.z).normalize(); const k=(used[wi%walls.length]=(used[wi%walls.length]||0)+1)-1;
-      const tang=new THREE.Vector3(-n.z,0,n.x); const pos=new THREE.Vector3(w.c.x,0,w.c.z).addScaledVector(n,hd+.03).addScaledVector(tang,(k%2?1:-1)*Math.ceil(k/2)*1.0); pose={pos,yaw:Math.atan2(n.x,n.z)}; wi++; }
-    else { const ang={stove:-1.75,storage:1.7,sink:Math.PI,prep:-2.5}[key]; const dir=new THREE.Vector3(Math.sin(base+ang),0,Math.cos(base+ang)); const pos=headP.clone().addScaledVector(dir,1.7+hd*.5); pos.y=0;
-      pose={pos,yaw:Math.atan2(headP.x-pos.x,headP.z-pos.z)}; }
-    putUnit(key,pose); }
+  const base=Math.atan2(fwd.x,fwd.z); const walls=wallList().filter(d=>d.c.distanceTo(headP)<5).sort((a,b)=>a.c.distanceTo(headP)-b.c.distanceTo(headP));
+  for(let i=placeIdx;i<PLACE_KEYS.length;i++){ const key=PLACE_KEYS[i], hd=K[key].hd, cands=[];
+    if(key==='counter'){ for(const dist of [1.35,1.8,2.3]){ const pos=headP.clone().addScaledVector(fwd,dist); pos.y=0; cands.push({pos,yaw:Math.atan2(headP.x-pos.x,headP.z-pos.z)}); } }
+    else {
+      if(walls.length){ for(const w of walls){ const n=new THREE.Vector3(w.n.x,0,w.n.z).normalize(), tang=new THREE.Vector3(-n.z,0,n.x), lim=Math.max(0,w.w/2-.7);
+        for(let k=0;k<=12;k++){ const off=(k%2?1:-1)*Math.ceil(k/2)*.45; if(Math.abs(off)>lim)continue; const pos=new THREE.Vector3(w.c.x,0,w.c.z).addScaledVector(n,hd+.03).addScaledVector(tang,off); cands.push({pos,yaw:Math.atan2(n.x,n.z),wall:true}); } } }
+      const ang0={stove:-1.75,storage:1.7,sink:Math.PI,prep:-2.5}[key];
+      for(const r of [1.7+hd*.5,2.2+hd*.5,2.7+hd*.5]) for(let k=0;k<=14;k++){ const da=(k%2?1:-1)*Math.ceil(k/2)*.22; const dir=new THREE.Vector3(Math.sin(base+ang0+da),0,Math.cos(base+ang0+da)); const pos=headP.clone().addScaledVector(dir,r); pos.y=0;
+        cands.push({pos,yaw:Math.atan2(headP.x-pos.x,headP.z-pos.z)}); } }
+    let pose=cands.find(c=>!blockedBy(key,c)); if(!pose)pose=cands[0]; putUnit(key,pose); }
   placeIdx=PLACE_KEYS.length; finishPlacement(); }
 function finishPlacement(){ ghost.visible=false; scanGroup.visible=false; setPhase('ready'); }
 // ---------- GAME STATE, ORDERS, RATING ----------
@@ -4667,5 +4686,5 @@ else { $('btnXR').disabled=true; $('err').textContent='WebXR not available here.
 let last=0; renderer.setAnimationLoop((t,frame)=>{ const dt=Math.min(.1,(t-last)/1000)||.016; last=t; if(frame)updatePlanes(frame);
   updatePointers(); if(phase==='play')updateGame(dt); if(phase==='play'||phase==='ready'||phase==='over'){ refreshBins(); for(const id in trays)trayRefresh(trays[id]); drawHud(); drawBook(); drawTickets(); drawToast(); drawRecipeBoard(); }
   followSetup(); updateTip(); updateFloaters(dt); updateLady(dt); updateGhost(); renderer.render(scene,camera); });
-window.__g={voicePlay,VBUF,VLINES,checkSoldOut,renderPlate,camera,ladyReact,Lady,grabTool,setVessel,useTool,state,K,slots,trays,stock,ptrs,get phase(){return phase;},setPhase,autoPlace,chooseDish,dropHeld,grabIng,serveBell,onTray,pullSlot,makeOrder,selectOrder,startDesktop,curOrder,onSlot,INTER};
+window.__g={setPlaceIdx:v=>{placeIdx=v;},planeData,blockedBy,footprint,footPoly,polyHit,PLACE_KEYS,voicePlay,VBUF,VLINES,checkSoldOut,renderPlate,camera,ladyReact,Lady,grabTool,setVessel,useTool,state,K,slots,trays,stock,ptrs,get phase(){return phase;},setPhase,autoPlace,chooseDish,dropHeld,grabIng,serveBell,onTray,pullSlot,makeOrder,selectOrder,startDesktop,curOrder,onSlot,INTER};
 </script></body></html>

@@ -13,7 +13,7 @@ canvas{display:block;width:100%;height:100%}
 #hint{position:fixed;left:10px;bottom:10px;background:#0008;padding:8px 12px;border-radius:8px;font-size:13px;display:none;z-index:4}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="hint">Desktop preview: mouse = pointer · click = trigger · keys 1-6 = jump to Hot Display / Storage / Cooking / Sink / Prep / Serving · ←/→/↑/↓ or right-drag = look around</div>
+<div id="hint">Desktop preview: mouse = pointer · click = trigger · keys 1-5 = jump to Hot Display / Storage / Cooking / Prep / Serving · ←/→/↑/↓ or right-drag = look around</div>
 <div id="menu"><h1>🇯🇲 JERK &amp; PAN</h1>
 <p>Mixed-reality Jamaican kitchen. Your room becomes the restaurant: storage tower (fridge, pantry, cupboard), sink, cooking area and a hot display. Cook it right, keep the trays full, keep your rating off F.</p>
 <button id="btnXR">Enter Mixed Reality (Quest 3)</button><button id="btnDesk" style="background:#ddd">Desktop preview</button><div id="err"></div></div>
@@ -3859,16 +3859,14 @@ const VOICE_B64={"a1": "SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAA
 // ---------- DATA ----------
 const ING = { // id: [name, emoji, colour, store, cap]
   chicken:['Chicken','🍗','#c98a4b','fridge',8], pork:['Pork','🥩','#c4566b','fridge',8],
-  carrot:['Carrot','🥕','#e8832a','pantry',8],
-  onion:['Onion','🧅','#b98ad0','pantry',8], pattie:['Patty','🥐','#d9a521','fridge',6], ackee:['Ackee','🍈','#e8c040','pantry',6],
+  pattie:['Patty','🥐','#d9a521','fridge',6], ackee:['Ackee','🍈','#e8c040','pantry',6],
   blackcake:['Black Cake','🎂','#2e1a20','fridge',6], sweetpotpud:['Sweet Potato Pudding','🍮','#8a4a3a','fridge',6], rumcake:['Rum Cake','🍰','#c98a3c','fridge',6],
   goat:['Goat','🐐','#9b6a4a','fridge',6], oxtail:['Oxtail','🦴','#7a4a3a','fridge',6], fish:['Fish','🐟','#5aa0c8','fridge',8],
-  rice:['Rice','🍚','#f1ede0','cupboard',8], peas:['Kidney Beans','🫘','#a8322d','cupboard',6], potato:['Irish Potato','🥔','#c9a66b','pantry',6],
-  plantain:['Plantain','🍌','#e5c93a','pantry',8], salt:['Salt','🧂','#eeeeee','cupboard',10], oil:['Cooking Oil','🛢️','#d9b21a','cupboard',8], flour:['Flour','🌾','#e8dcc0','cupboard',8],
+  rice:['Rice','🍚','#f1ede0','cupboard',8], peas:['Kidney Beans','🫘','#a8322d','cupboard',6], plantain:['Plantain','🍌','#e5c93a','pantry',8], salt:['Salt','🧂','#eeeeee','cupboard',10], oil:['Cooking Oil','🛢️','#d9b21a','cupboard',8], flour:['Flour','🌾','#e8dcc0','cupboard',8],
   jerk:['Jerk Seasoning','🔥','#7a2e12','cupboard',8], curry:['Curry Powder','🟡','#e0a920','cupboard',8],
-  cutonion:['Cut Onion','🔪🧅','#e6d3ef','prep',0], cutcarrot:['Cut Carrot','🔪🥕','#f6d2a8','prep',0], cutpotato:['Cut Potato','🔪🥔','#efe0bd','prep',0],
+  cutonion:['Onion','🧅','#e6d3ef','pantry',8], cutcarrot:['Carrot','🥕','#f6d2a8','pantry',8], cutpotato:['Potato','🥔','#efe0bd','pantry',6],
   jerkchickenmix:['Jerk Chicken Mix','🥣','#c98a4b','prep',0], jerkporkmix:['Jerk Pork Mix','🥣','#c4566b','prep',0], currygoatmix:['Curry Goat Mix','🥣','#e0a920','prep',0], dumplingmix:['Dumpling Dough','🥣','#e8dcc0','prep',0],
-  water:['Water','💧','#4aa8e8','sink',99]
+  water:['Water','💧','#4aa8e8','tap',99]
 };
 const STORES = { fridge:{name:'FRIDGE'}, pantry:{name:'PANTRY'}, cupboard:{name:'CUPBOARD'} };
 // dish: name, emoji, vessel, ingredients, cook secs, portions, price, tray colour, group row
@@ -4004,7 +4002,7 @@ function setupDesktop(){ ptrs.push(dp); dp.line.visible=false;
   canvasEl.addEventListener('pointerdown',e=>{audioInit();mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);if(e.button===0)dp.down=true;});
   addEventListener('pointerup',()=>{dp.down=false;});
   addEventListener('keydown',e=>{ if(e.key==='ArrowLeft'||e.key==='a')desktopYaw+=.25; if(e.key==='ArrowRight'||e.key==='d')desktopYaw-=.25; if(e.key==='ArrowUp')desktopPitch=Math.min(1.1,desktopPitch+.15); if(e.key==='ArrowDown')desktopPitch=Math.max(-1.1,desktopPitch-.15); if(e.key===' '&&typeof onSqueeze==='function')onSqueeze();
-    const ks=['counter','storage','stove','sink','prep','serve'][(+e.key)-1]; if(ks&&K[ks]&&K[ks].placed){ const q=K[ks].g.position; desktopYaw=Math.atan2(-q.x,-q.z); } });
+    const ks=['counter','storage','stove','prep','serve'][(+e.key)-1]; if(ks&&K[ks]&&K[ks].placed){ const q=K[ks].g.position; desktopYaw=Math.atan2(-q.x,-q.z); } });
   let rd=false,lx=0,ly=0; canvasEl.addEventListener('contextmenu',e=>e.preventDefault()); canvasEl.addEventListener('pointerdown',e=>{ if(e.button===2){rd=true;lx=e.clientX;ly=e.clientY;} }); addEventListener('pointerup',()=>{rd=false;});
   addEventListener('pointermove',e=>{ if(rd){ desktopYaw+=(e.clientX-lx)*-.006; desktopPitch=Math.max(-1.1,Math.min(1.1,desktopPitch-(e.clientY-ly)*.006)); lx=e.clientX; ly=e.clientY; } }); }
 function updatePointers(){
@@ -4086,8 +4084,18 @@ function buildStorage(){
       const bd=makeLabel(.12,.06,400); bd.mesh.position.set(x,y-.085,d/2+.17); g.add(bd.mesh);
       const bin={id,mesh:m,badge:bd,sig:''}; bins.push(bin); stock[id]=Math.ceil(ING[id][4]*.6);
       m.userData.it={kind:'bin',bin,tip:()=>ING[id][0]+' ('+stock[id]+')',onDown:(p)=>{ if(p.held||stock[id]<=0){ if(stock[id]<=0){sfx('bad');} return;} grabIng(p,id,'store'); }}; INTER.push(m); }); });
+  // water tap bolted to the side of the supplies tower
+  const TX=W/2+.17; const post=box(.2,1.0,.12,0xb9c0c7,{metal:.6}); post.position.set(TX,.9,d/2-.06); g.add(post);
+  const pipe=cyl(.03,.34,0xc8ced4,12); pipe.position.set(TX,1.57,d/2-.06); g.add(pipe);
+  const spout=box(.045,.045,.24,0xd5dade,{metal:.8}); spout.position.set(TX,1.72,d/2+.04); g.add(spout);
+  const nozzle=cyl(.03,.05,0xd5dade,12); nozzle.position.set(TX,1.68,d/2+.15); g.add(nozzle);
+  const knob=cyl(.035,.05,0x3b8bd4,12); knob.position.set(TX,1.77,d/2-.06); g.add(knob);
+  const tray=box(.22,.02,.2,0x9aa3aa,{metal:.5}); tray.position.set(TX,1.3,d/2+.08); g.add(tray);
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(.26,.5,.36),new THREE.MeshBasicMaterial({visible:false})); hit.position.set(TX,1.5,d/2+.06); g.add(hit);
+  const wl=makeLabel(.3,.09,400); wl.draw((x,p)=>{p.bg('rgba(10,30,50,.85)','#4aa8e8');p.text('💧 WATER ∞',p.c.width/2,p.c.height/2,Math.round(p.c.height*.5),'#9fd8ff','center');}); wl.mesh.position.set(TX,2.02,d/2+.02); g.add(wl.mesh);
+  hit.userData.it={kind:'tap',tip:()=>'Tap: grab WATER (unlimited)',onDown:(p)=>{ if(p.held)return; grabIng(p,'water','tap'); }}; INTER.push(hit);
 }
-const SHORT={blackcake:'B.Cake',rumcake:'R.Cake',sweetpotpud:'Pudding',sweetpot:'S.Potato',potato:'I.Potato',peas:'Beans',jerk:'Jerk',curry:'Curry'};
+const SHORT={blackcake:'B.Cake',rumcake:'R.Cake',sweetpotpud:'Pudding',sweetpot:'S.Potato',cutpotato:'Potato',cutonion:'Onion',cutcarrot:'Carrot',peas:'Beans',jerk:'Jerk',curry:'Curry'};
 function refreshBins(){ for(const b of bins){ const s=stock[b.id]+'/'+ING[b.id][4]; const sig=s; if(sig!==b.sig){ b.sig=sig; const n=stock[b.id];
   b.badge.draw((x,p)=>{ p.x.fillStyle=n===0?'#b02020':'rgba(0,0,0,.75)'; rr(p.x,2,2,p.c.width-4,p.c.height-4,12); p.x.fill(); p.text((SHORT[b.id]||ING[b.id][0].split(' ')[0])+' '+n,p.c.width/2,p.c.height/2,Math.round(p.c.height*.5),n===0?'#fff':'#ffe27a','center'); });
   if(b.mesh.userData.model){ b.mesh.userData.model.visible=n>0; } else { b.mesh.material.opacity=n===0?.3:1; b.mesh.material.transparent=n===0; } } } }
@@ -4201,12 +4209,12 @@ function buildStove(){
     m.userData.it={kind:'tool',tip:()=>TOOLS[id][0]+(id==='pot'||id==='pan'?' — drop on a stove':' — drop on food when it flashes'),onDown:(p)=>{ if(p.held)return; grabTool(p,id); }}; INTER.push(m); });
   K.pick=new Panel(.9,.85,700); K.pick.mesh.visible=false; world.add(K.pick.mesh);
 }
-// ----- prep table: 2 mixing bowls + chopping board -----
+// ----- prep table: 2 mixing bowls -----
 function buildPrep(){
-  const g=mk('prep',.3); const body=box(1.3,.88,.6,0x7a5a3a); body.position.y=.44; g.add(body);
-  const top=box(1.36,.04,.64,0xcfc6b4,{metal:.2}); top.position.y=.9; g.add(top);
+  const g=mk('prep',.3); const body=box(.92,.88,.6,0x7a5a3a); body.position.y=.44; g.add(body);
+  const top=box(.98,.04,.64,0xcfc6b4,{metal:.2}); top.position.y=.9; g.add(top);
   const tl=makeLabel(.5,.12,400); tl.draw((x,p)=>{p.bg('rgba(10,10,10,.75)','#e8c070');p.text('PREP TABLE',p.c.width/2,p.c.height/2,Math.round(p.c.height*.5),'#ffe0a0','center');}); tl.mesh.position.set(0,.75,.31); g.add(tl.mesh);
-  [['bowl',-.44],['bowl',-.08],['board',.38]].forEach(([t,x])=>{ let v;
+  [['bowl',-.2],['bowl',.2]].forEach(([t,x])=>{ let v;
     if(t==='bowl'){ v=cyl(.14,.08,0xbfd8ea); v.position.set(x,.96,0); const inner=cyl(.115,.01,0x7f9fb8); inner.position.set(x,1.0,0); g.add(inner); }
     else { v=box(.36,.03,.3,0xb98b55); v.position.set(x,.935,0); const kn=box(.03,.012,.2,0xc9ced4,{metal:.8}); kn.position.set(x+.12,.96,.04); g.add(kn); }
     g.add(v);
@@ -4216,16 +4224,6 @@ function buildPrep(){
     const S={f3,i:slots.length,type:t,x,mesh:v,lab,state:'locked',dish:null,have:[],need:[],mixT:0,item:null,prog:0,stirred:false,stirDue:false,q:0,port:0,qual:1,sig:'',held:null};
     slots.push(S); v.userData.it={kind:'slot',slot:S,tip:()=>slotTip(S),onDown:(p)=>onSlot(p,S)}; INTER.push(v); });
 }
-// ----- sink (unlimited water) -----
-function buildSink(){
-  const g=mk('sink',.3); const body=box(.9,.88,.6,0xcfd5da,{metal:.2}); body.position.y=.44; g.add(body);
-  const top=box(.94,.04,.64,0x9aa3aa,{metal:.6}); top.position.y=.9; g.add(top);
-  const basin=box(.6,.03,.4,0x3b6a8a); basin.position.set(0,.925,.02); g.add(basin);
-  const tap=cyl(.025,.3,0xc8ced4,12); tap.position.set(0,1.07,-.2); g.add(tap); const spout=box(.04,.04,.18,0xc8ced4,{metal:.8}); spout.position.set(0,1.2,-.12); g.add(spout);
-  const hit=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,.45),new THREE.MeshBasicMaterial({visible:false})); hit.position.set(0,1.1,-.05); g.add(hit);
-  const drop=makeLabel(.4,.12,400); drop.draw((x,p)=>{p.bg('rgba(10,30,50,.8)','#4aa8e8');p.text('💧 WATER ∞',p.c.width/2,p.c.height/2,Math.round(p.c.height*.5),'#9fd8ff','center');}); drop.mesh.position.set(0,1.45,-.1); g.add(drop.mesh);
-  K.rb=new Panel(1.2,.95,560,{noRay:true}); K.rb.mesh.position.set(0,2.0,-.1); K.rb.mesh.visible=false; g.add(K.rb.mesh);
-  hit.userData.it={kind:'tap',tip:()=>'Tap: grab WATER (unlimited)',onDown:(p)=>{ if(p.held)return; grabIng(p,'water','tap'); }}; INTER.push(hit); }
 function buildServe(){ // serving counter: plate, bell, bin. Its own unit on the right-hand wall.
   const g=mk('serve',.25); const body=box(1.0,.84,.5,0x232d3b,{metal:.1}); body.position.set(0,.44,0); g.add(body);
   const kick=box(.98,.08,.48,0x8e979f,{metal:.3}); kick.position.set(0,.04,0); g.add(kick);
@@ -4242,10 +4240,11 @@ function buildServe(){ // serving counter: plate, bell, bin. Its own unit on the
   const bl=makeLabel(.2,.07,400); bl.draw((x,p)=>p.text('🛎 SERVE',p.c.width/2,p.c.height/2,40,'#ffe27a','center')); bl.mesh.position.set(.05,1.06,.15); bl.mesh.rotation.x=-.5; g.add(bl.mesh);
   const bl2=makeLabel(.2,.07,400); bl2.draw((x,p)=>p.text('🗑 BIN',p.c.width/2,p.c.height/2,40,'#ccc','center')); bl2.mesh.position.set(.34,1.17,.1); bl2.mesh.rotation.x=-.3; g.add(bl2.mesh);
   K.plateLabel=makeLabel(.5,.22,500); K.plateLabel.mesh.position.set(PX,1.2,PZ+.05); K.plateLabel.mesh.rotation.x=-.3; g.add(K.plateLabel.mesh);
+  K.rb=new Panel(1.2,.95,560,{noRay:true}); K.rb.mesh.position.set(0,1.85,-.1); K.rb.mesh.visible=false; g.add(K.rb.mesh);
   K.plateItems=new THREE.Group(); K.plateItems.position.set(PX,.94,PZ); g.add(K.plateItems);
 }
 function buildAll(){
-  buildCounter(); buildServe(); buildStove(); buildPrep(); buildSink();
+  buildCounter(); buildServe(); buildStove(); buildPrep();
   buildStorage();
 }
 // ---------- ROOM SCAN + PLACEMENT ----------
@@ -4274,8 +4273,8 @@ function rayWall(o,dir){ let best=null; for(const d of wallList()){ const den=di
 function rayFloor(o,dir){ if(dir.y>-.02)return null; const t=-o.y/dir.y; if(t>8)return null; return o.clone().addScaledVector(dir,t); }
 
 // ---------- 4-WALL KITCHEN: builds around you, scaled to your play space ----------
-const PLACE_NAME={counter:'HOT DISPLAY',serve:'SERVING COUNTER',stove:'COOKING AREA',sink:'SINK',prep:'PREP TABLE',storage:'STORAGE'};
-const PLACE_KEYS=['counter','serve','stove','sink','prep','storage'];
+const PLACE_NAME={counter:'HOT DISPLAY',serve:'SERVING COUNTER',stove:'COOKING AREA',prep:'PREP TABLE',storage:'STORAGE'};
+const PLACE_KEYS=['counter','serve','stove','prep','storage'];
 let placeIdx=0, lastPtr=null;
 const SPACE={kind:'stationary',W:3.2,D:3.2,s:1,sizeIdx:1,prepWall:'S',ok:true}; const SIZES=[1,.85,.7], SIZE_NAME=['100%','85%','70%'];
 // real boundary (Quest room-scale): read once from the bounded-floor reference space
@@ -4312,7 +4311,7 @@ function measureSpace(){ camera.getWorldPosition(headP); const fwd=new THREE.Vec
 // try to lay the six units on four walls at scale s; returns poses or null
 let TIGHT=false;
 const WALL_N={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
-function layoutAt(sp,s,prepWall){ const walls={N:['counter'],E:['serve','sink'],W:['stove'],S:['storage']}; if(prepWall==='N')walls.N.unshift('prep'); else walls[prepWall].push('prep');
+function layoutAt(sp,s,prepWall){ const walls={N:['counter'],E:['serve'],W:['stove'],S:['storage']}; if(prepWall==='N')walls.N.unshift('prep'); else walls[prepWall].push('prep');
   const len=(k,onSide)=>{ const f=footprint(k); return (f.x1-f.x0)*s; }, dep=k=>{ const f=footprint(k); return (f.z1-f.z0)*s; };
   const dN=Math.max(...walls.N.map(dep)), dS=Math.max(...walls.S.map(dep)), dE=Math.max(...walls.E.map(dep)), dW=Math.max(...walls.W.map(dep));
   if(2*sp.A-dE-dW<.9||2*sp.B-dN-dS<.9)return null;               // keep a walkable middle
@@ -4337,7 +4336,7 @@ function layoutAuto(){ const R=refFrame(); const s=SIZES[SPACE.sizeIdx]; let bes
   for(const k of PLACE_KEYS){ const u=K[k], P=best.L[k]; u.g.position.copy(P.pos); u.g.rotation.y=P.yaw; u.g.scale.setScalar(s); u.g.visible=true; u.placed=true; }
   LAYREF=R; SPACE.s=s; SPACE.prepWall=best.pw; }
 // ---- saved layouts (localStorage; stored relative to where you stood, so stand in the middle facing the Hot Counter to reload) ----
-const LAYKEY='jerkpan_layout_v1';
+const LAYKEY='jerkpan_layout_v2';
 function savedLayout(){ try{ const j=JSON.parse(localStorage.getItem(LAYKEY)||'null'); return j&&j.units&&PLACE_KEYS.every(k=>j.units[k])?j:null; }catch(e){ return null; } }
 function saveLayout(){ if(!LAYREF)return false; const R=LAYREF, th=Math.atan2(R.f.x,R.f.z), units={}; for(const k of PLACE_KEYS){ const g=K[k].g, d=g.position.clone().sub(R.C); units[k]={a:+d.dot(R.r).toFixed(3),b:+d.dot(R.f).toFixed(3),yaw:+(g.rotation.y-th).toFixed(4),s:+g.scale.x.toFixed(3)}; }
   try{ localStorage.setItem(LAYKEY,JSON.stringify({v:1,units})); return true; }catch(e){ return false; } }
@@ -4349,7 +4348,7 @@ function buildSaved(){ if(layoutSaved()){ placeIdx=PLACE_KEYS.length; finishPlac
 const autoPlace=buildKitchen;
 // ---- edit mode: grab a section with trigger OR grip and drag it; size / turn / save from the panel ----
 const EDIT={sel:null,drag:null,face:true,msg:''};
-const EDIT_H={counter:2.3,storage:2.3,stove:2.3,serve:1.4,sink:1.6,prep:1.4};
+const EDIT_H={counter:2.3,storage:2.3,stove:2.3,serve:1.4,prep:1.4};
 function buildEditBoxes(){ for(const k of PLACE_KEYS){ const f=footprint(k), h=EDIT_H[k]||1.5, w=f.x1-f.x0, d=f.z1-f.z0;
   const box=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})); box.position.set((f.x0+f.x1)/2,h/2,(f.z0+f.z1)/2);
   const ed=new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.55})); box.add(ed); ed.visible=false;
@@ -4697,7 +4696,7 @@ function setupDraw(){ SP.draw((x,p)=>{ p.bg(); const W=p.c.width, H=p.c.height;
     row(270,[['Save',()=>{EDIT.msg=saveLayout()?'Saved on this device':'Could not save here';editRefresh();},'#5fd16a'],['Load saved',()=>{EDIT.msg=layoutSaved()?'Loaded':'Nothing saved yet';editRefresh();},'#ccc',!savedLayout()],['Forget save',()=>{ try{localStorage.removeItem(LAYKEY);}catch(e){} EDIT.msg='Saved layout deleted'; editRefresh(); },'#ccc',!savedLayout()],['DONE',()=>finishPlacement(),'#5fd16a']]);
     p.text(EDIT.msg||'Saved layouts load around where you stand',W/2,H-40,22,EDIT.msg?'#8bff9b':'#999','center'); }
   else if(phase==='ready'){ p.text('JERK & PAN',W/2,46,50,'#ffe27a','center');
-    p.wrap('1  Prep: mix in the bowls (spoon) and chop veg on the board. Drop a pot or pan on a stove, pick a dish, add supplies. Salt goes in everything but patties.',28,92,W-56,23);
+    p.wrap('1  Prep: mix in the bowls (spoon). Veg comes pre-chopped. Drop a pot or pan on a stove, pick a dish, add supplies. Salt goes in everything but patties.',28,92,W-56,23);
     p.wrap('2  Drop the flipper when pan and grill dishes flash. Tap to take food out in the GREEN zone, it goes to the hot display.',28,190,W-56,23);
     p.wrap('3  Tap a ticket, tap trays to fill the plate (drop cakes straight on it), ring 🛎 to serve. Good reviews = £ = faster deliveries. Rating F = shift over!',28,288,W-56,23);
     p.button('OPEN THE RESTAURANT',30,H-110,W*.46,76,()=>{ resetGame(); state.spawnT=2; setPhase('play'); },{font:'bold 28px sans-serif',col:'#5fd16a'}); p.button('Edit',W*.46+45,H-110,W*.2,76,()=>enterEdit('keep'),{col:'#9bd',font:'bold 26px sans-serif'}); p.button('Re-place',W*.46+W*.2+60,H-110,W*.34-90,76,()=>replace(),{col:'#ccc',font:'bold 24px sans-serif'}); }
@@ -4710,16 +4709,15 @@ function followSetup(){ if(!SP.mesh.visible)return; camera.getWorldPosition(head
 function updateTip(){ let t=''; for(const p of ptrs){ if(p.it&&p.it.tip&&!p.held){ t=typeof p.it.tip==='function'?p.it.tip():p.it.tip; tip.mesh.position.copy(p.hit.point).add(new THREE.Vector3(0,.12,0)); camera.getWorldPosition(headP); tip.mesh.lookAt(headP.x,tip.mesh.position.y,headP.z); break; } }
   tip.mesh.visible=!!t; if(t&&t!==tipSig){ tipSig=t; tip.draw((x,p)=>{ p.x.fillStyle='rgba(0,0,0,.8)'; rr(p.x,2,2,p.c.width-4,p.c.height-4,14); p.x.fill(); let s=t; p.x.font='bold 24px sans-serif'; while(p.x.measureText(s).width>p.c.width-20&&s.length>6)s=s.slice(0,-2); p.text(s,p.c.width/2,p.c.height/2,24,'#fff','center'); }); } }
 
-// ----- how-to-cook board above the sink: follows the ticket you have selected -----
+// ----- how-to-cook board above the serving counter: follows the ticket you have selected -----
 function stepsFor(id){ const D=DISH[id], out=[]; if(D.v==='plate') return ['Fridge: drop the slice straight on the plate'];
-  const cuts=D.i.filter(k=>k.startsWith('cut')); if(cuts.length) out.push('CHOP BOARD: '+cuts.map(k=>ING[k][0].replace('Cut ','')).join(', ')+' (one at a time)');
   if(D.bowl) out.push('MIXING BOWL: '+D.bowl.map(k=>ING[k][0]).join(' + ')+', drop the spoon (3s), pick up the mix');
   const where=D.v==='bbq'?'BBQ GRILL':D.v==='micro'?'MICROWAVE':D.v==='fry'?'STOVE with a PAN':'STOVE with a POT';
-  const items=[]; if(D.bowl)items.push('the mix'); D.i.forEach(k=>{ if(k===D.mix||k.startsWith('cut'))return; items.push(ING[k][0]); }); cuts.forEach(k=>items.push('chopped '+ING[k][0].replace('Cut ','').toLowerCase()));
+  const items=[]; if(D.bowl)items.push('the mix'); D.i.forEach(k=>{ if(k===D.mix)return; items.push(ING[k][0]); });
   out.push(where+': add '+items.join(', ')); if(D.stir3) out.push('Stir with the spoon (3s)');
   out.push('Cook '+D.t+'s'+(TOOL_FOR[D.v]==='flipper'?', flipper when it flashes':'')+', take out in the GREEN'); return out; }
 let rbSig='';
-function drawRecipeBoard(){ if(!K.rb)return; const o=curOrder(); K.rb.mesh.visible=phase==='play'&&K.sink&&K.sink.placed; if(!K.rb.mesh.visible)return;
+function drawRecipeBoard(){ if(!K.rb)return; const o=curOrder(); K.rb.mesh.visible=phase==='play'&&K.serve&&K.serve.placed; if(!K.rb.mesh.visible)return;
   const have=state.plate.items.map(x=>x.id).join(','); const sig=(o?o.id:0)+'|'+have; if(sig===rbSig)return; rbSig=sig;
   K.rb.draw((g,p)=>{ p.bg('rgba(12,24,36,.9)','#4aa8e8'); if(!o){ p.text('HOW TO COOK',p.c.width/2,50,34,'#9fd8ff','center'); p.text('Tap a ticket to see its recipe',p.c.width/2,p.c.height/2,28,'#ddd','center'); return; }
     p.text('HOW TO COOK · ticket #'+o.id+' '+o.face,20,34,26,'#9fd8ff'); let y=64; const left=state.plate.items.map(x=>x.id);

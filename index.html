@@ -4012,7 +4012,7 @@ function updatePointers(){
     if(p===dp){ camera.rotation.order='YXZ'; camera.rotation.set(desktopPitch,desktopYaw,0); camera.updateMatrixWorld(); ray.setFromCamera(mouse,camera); p.o.copy(ray.ray.origin); p.d.copy(ray.ray.direction); }
     else { if(!p.ctrl) continue; p.ctrl.updateMatrixWorld(); p.o.setFromMatrixPosition(p.ctrl.matrixWorld); p.d.set(0,0,-1).transformDirection(p.ctrl.matrixWorld); p.line.visible=p.ctrl.visible!==false; }
     ray.set(p.o,p.d); const meshes=INTER.filter(m=>m.visible&&m.parent); const hits=ray.intersectObjects(meshes,false);
-    let h=null; for(const x of hits){ let ok=true; const it=x.object.userData.it; if(it.enabled&&!it.enabled(p)) ok=false; if(ok){h=x;break;} }
+    let h=null; for(const x of hits){ let ok=true; const it=x.object.userData.it; if(it.enabled&&!it.enabled(p)) ok=false; if(typeof phase!=='undefined'&&phase==='edit'&&it.kind!=='edit'&&it.kind!=='panel') ok=false; if(ok){h=x;break;} }
     const prev=p.it; p.hit=h; p.it=h?h.object.userData.it:null; if(!p.held||true){ p.line.scale.z=h?h.distance:1.5; }
     if(prev&&prev!==p.it&&prev.panel) prev.panel.setHover(null);
     if(p.it&&p.it.panel) p.it.panel.setHover(h);
@@ -4277,7 +4277,7 @@ function rayFloor(o,dir){ if(dir.y>-.02)return null; const t=-o.y/dir.y; if(t>8)
 const PLACE_NAME={counter:'HOT DISPLAY',serve:'SERVING COUNTER',stove:'COOKING AREA',sink:'SINK',prep:'PREP TABLE',storage:'STORAGE'};
 const PLACE_KEYS=['counter','serve','stove','sink','prep','storage'];
 let placeIdx=0, lastPtr=null;
-const SPACE={kind:'stationary',W:3.2,D:3.2,s:1,sizeIdx:1,prepWall:'S',ok:true}; const SIZES=[3.4,4.2,5.0], SIZE_NAME=['S','M','L'];
+const SPACE={kind:'stationary',W:3.2,D:3.2,s:1,sizeIdx:1,prepWall:'S',ok:true}; const SIZES=[1,.85,.7], SIZE_NAME=['100%','85%','70%'];
 // real boundary (Quest room-scale): read once from the bounded-floor reference space
 const XRB={space:null,poly:null};
 function updateBounds(frame){ if(!XRB.space||XRB.poly||!frame)return; const ref=renderer.xr.getReferenceSpace(); if(!ref)return; const pose=frame.getPose(XRB.space,ref); if(!pose)return;
@@ -4310,13 +4310,14 @@ function measureSpace(){ camera.getWorldPosition(headP); const fwd=new THREE.Vec
   else { f=fwd.clone(); C=new THREE.Vector3(headP.x,0,headP.z); A=B=SIZES[SPACE.sizeIdx]/2; }
   const r=new THREE.Vector3(-f.z,0,f.x); return {C,f,r,A:Math.max(.8,A-INSET),B:Math.max(.8,B-INSET),kind}; }
 // try to lay the six units on four walls at scale s; returns poses or null
+let TIGHT=false;
 const WALL_N={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
 function layoutAt(sp,s,prepWall){ const walls={N:['counter'],E:['serve','sink'],W:['stove'],S:['storage']}; if(prepWall==='N')walls.N.unshift('prep'); else walls[prepWall].push('prep');
   const len=(k,onSide)=>{ const f=footprint(k); return (f.x1-f.x0)*s; }, dep=k=>{ const f=footprint(k); return (f.z1-f.z0)*s; };
   const dN=Math.max(...walls.N.map(dep)), dS=Math.max(...walls.S.map(dep)), dE=Math.max(...walls.E.map(dep)), dW=Math.max(...walls.W.map(dep));
   if(2*sp.A-dE-dW<.9||2*sp.B-dN-dS<.9)return null;               // keep a walkable middle
   const GAP=.06, out={};
-  const spread=(keys,lo,hi)=>{ const tot=keys.reduce((a,k)=>a+len(k),0), free=hi-lo-tot; if(free<GAP*(keys.length-1)-1e-6)return null; const gap=free/(keys.length+1); let u=lo+gap; const r={}; keys.forEach(k=>{ r[k]=u+len(k)/2; u+=len(k)+gap; }); return r; };
+  const spread=(keys,lo,hi)=>{ const tot=keys.reduce((a,k)=>a+len(k),0), free=hi-lo-tot; if(free<GAP*(keys.length-1)-1e-6)return null; const gap=TIGHT?GAP:free/(keys.length+1); let u=TIGHT?(lo+hi)/2-(tot+GAP*(keys.length-1))/2:lo+gap; const r={}; keys.forEach(k=>{ r[k]=u+len(k)/2; u+=len(k)+gap; }); return r; };
   const put=(wall,keys,coords)=>{ const nin=new THREE.Vector3(); const [wx,wz]=WALL_N[wall]; // wall direction in (r,f) terms: N=+f, S=-f, E=+r, W=-r
     const dir=wall==='N'?sp.f.clone():wall==='S'?sp.f.clone().negate():wall==='E'?sp.r.clone():sp.r.clone().negate(); nin.copy(dir).negate();
     const half=(wall==='N'||wall==='S')?sp.B:sp.A; const along=(wall==='N'||wall==='S')?sp.r:sp.f; const wallPt=sp.C.clone().addScaledVector(dir,half);
@@ -4325,16 +4326,44 @@ function layoutAt(sp,s,prepWall){ const walls={N:['counter'],E:['serve','sink'],
   const nC=spread(walls.N,-sp.A,sp.A), sC=spread(walls.S,-sp.A,sp.A); if(!nC||!sC)return null; put('N',walls.N,nC); put('S',walls.S,sC);
   // side walls run between the front and back rows; first unit is nearest the hot counter (u measured along forward, front = +)
   for(const w of ['E','W']){ const keys=walls[w], lo=-sp.B+dS, hi=sp.B-dN; const tot=keys.reduce((a,k)=>a+len(k),0), free=hi-lo-tot; if(free<GAP*(keys.length-1)-1e-6)return null;
-    const gap=free/(keys.length+1); let u=hi-gap; const co={}; keys.forEach(k=>{ co[k]=u-len(k)/2; u-=len(k)+gap; }); put(w,keys,co); }
+    const gap=TIGHT?GAP:free/(keys.length+1); let u=TIGHT?(lo+hi)/2+(tot+GAP*(keys.length-1))/2:hi-gap; const co={}; keys.forEach(k=>{ co[k]=u-len(k)/2; u-=len(k)+gap; }); put(w,keys,co); }
   return out; }
-function buildKitchen(){ const sp=measureSpace(); let best=null;
-  for(const pw of ['S','W','E','N']){ for(let s=1.15;s>=.4;s-=.02){ const L=layoutAt(sp,s,pw); if(L){ if(!best||s>best.s+1e-6)best={s,L,pw}; break; } } }
-  let ok=true; if(!best){ ok=false; const L=layoutAt({...sp,A:sp.A+1,B:sp.B+1},.4,'S'); best={s:.4,L,pw:'S'}; }
-  for(const k of PLACE_KEYS){ const u=K[k], P=best.L[k]; u.g.position.copy(P.pos); u.g.rotation.y=P.yaw; u.g.scale.setScalar(best.s); u.g.visible=true; u.placed=true; }
-  Object.assign(SPACE,{kind:sp.kind,W:sp.A*2+.3,D:sp.B*2+.3,s:best.s,prepWall:best.pw,ok}); placeIdx=PLACE_KEYS.length; finishPlacement(); }
+// ---- reference frame: where you stand + the way you face when you build/load (saved layouts are stored relative to this) ----
+let LAYREF=null;
+function refFrame(){ camera.getWorldPosition(headP); const f=new THREE.Vector3(); camera.getWorldDirection(f); f.y=0; if(f.lengthSq()<.01)f.set(0,0,-1); f.normalize(); return {C:new THREE.Vector3(headP.x,0,headP.z),f,r:new THREE.Vector3(-f.z,0,f.x)}; }
+function layoutAuto(){ const R=refFrame(); const s=SIZES[SPACE.sizeIdx]; let best=null;
+  for(const pw of ['S','W','E','N']) for(let A=1.0;A<3.2;A+=.04) for(let B=1.0;B<3.4;B+=.04){ TIGHT=true; const L=layoutAt({C:R.C,f:R.f,r:R.r,A,B},s,pw); if(L){ if(!best||A+B<best.A+best.B-1e-6)best={A,B,pw,L}; break; } }
+  if(!best){ TIGHT=true; best={pw:'S',L:layoutAt({C:R.C,f:R.f,r:R.r,A:3.2,B:3.4},s,'S')}; }
+  for(const k of PLACE_KEYS){ const u=K[k], P=best.L[k]; u.g.position.copy(P.pos); u.g.rotation.y=P.yaw; u.g.scale.setScalar(s); u.g.visible=true; u.placed=true; }
+  LAYREF=R; SPACE.s=s; SPACE.prepWall=best.pw; }
+// ---- saved layouts (localStorage; stored relative to where you stood, so stand in the middle facing the Hot Counter to reload) ----
+const LAYKEY='jerkpan_layout_v1';
+function savedLayout(){ try{ const j=JSON.parse(localStorage.getItem(LAYKEY)||'null'); return j&&j.units&&PLACE_KEYS.every(k=>j.units[k])?j:null; }catch(e){ return null; } }
+function saveLayout(){ if(!LAYREF)return false; const R=LAYREF, th=Math.atan2(R.f.x,R.f.z), units={}; for(const k of PLACE_KEYS){ const g=K[k].g, d=g.position.clone().sub(R.C); units[k]={a:+d.dot(R.r).toFixed(3),b:+d.dot(R.f).toFixed(3),yaw:+(g.rotation.y-th).toFixed(4),s:+g.scale.x.toFixed(3)}; }
+  try{ localStorage.setItem(LAYKEY,JSON.stringify({v:1,units})); return true; }catch(e){ return false; } }
+function layoutSaved(){ const j=savedLayout(); if(!j)return false; const R=refFrame(), th=Math.atan2(R.f.x,R.f.z);
+  for(const k of PLACE_KEYS){ const u=j.units[k], g=K[k].g; g.position.copy(R.C).addScaledVector(R.r,u.a).addScaledVector(R.f,u.b); g.position.y=0; g.rotation.y=u.yaw+th; g.scale.setScalar(u.s); g.visible=true; K[k].placed=true; }
+  LAYREF=R; return true; }
+function buildKitchen(){ layoutAuto(); placeIdx=PLACE_KEYS.length; finishPlacement(); }
+function buildSaved(){ if(layoutSaved()){ placeIdx=PLACE_KEYS.length; finishPlacement(); } }
 const autoPlace=buildKitchen;
+// ---- edit mode: grab a section with trigger OR grip and drag it; size / turn / save from the panel ----
+const EDIT={sel:null,drag:null,face:true,msg:''};
+const EDIT_H={counter:2.3,storage:2.3,stove:2.3,serve:1.4,sink:1.6,prep:1.4};
+function buildEditBoxes(){ for(const k of PLACE_KEYS){ const f=footprint(k), h=EDIT_H[k]||1.5, w=f.x1-f.x0, d=f.z1-f.z0;
+  const box=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})); box.position.set((f.x0+f.x1)/2,h/2,(f.z0+f.z1)/2);
+  const ed=new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.55})); box.add(ed); ed.visible=false;
+  box.userData.it={kind:'edit',key:k,enabled:()=>phase==='edit',tip:()=>PLACE_NAME[k]+' — hold trigger or grip and drag',onDown:(p,hit)=>{ EDIT.sel=k; EDIT.drag={p,dist:hit?hit.distance:p.hit?p.hit.distance:1.5,off:null}; const g=K[k].g; const tgt=p.o.clone().addScaledVector(p.d,EDIT.drag.dist); EDIT.drag.off=new THREE.Vector3(g.position.x-tgt.x,0,g.position.z-tgt.z); sfx('grab'); p.pulse&&p.pulse(.4,30); editRefresh(); }};
+  K[k].g.add(box); K[k].eb=box; K[k].ed=ed; INTER.push(box); } }
+function editRefresh(){ for(const k of PLACE_KEYS){ const e=K[k].ed; if(!e)continue; e.visible=phase==='edit'; e.material.color.set(EDIT.sel===k?0xffe27a:0xffffff); e.material.opacity=EDIT.sel===k?1:.45; } setupDraw(); }
+function editScale(k,d){ const g=K[k].g; const s=Math.max(.4,Math.min(1.5,Math.round((g.scale.x+d)*100)/100)); g.scale.setScalar(s); }
+function editAll(d){ if(!LAYREF)return; const R=LAYREF; for(const k of PLACE_KEYS){ const g=K[k].g, s0=g.scale.x, s1=Math.max(.4,Math.min(1.5,Math.round((s0+d)*100)/100)), q=s1/s0; g.position.x=R.C.x+(g.position.x-R.C.x)*q; g.position.z=R.C.z+(g.position.z-R.C.z)*q; g.scale.setScalar(s1); } }
+function editTurn(k,a){ K[k].g.rotation.y+=a; }
 function onSqueeze(){}
-function updateGhost(){}
+function updateGhost(){ const dr=EDIT.drag; if(phase!=='edit'||!dr)return; if(!dr.p.down){ EDIT.drag=null; return; }
+  const g=K[EDIT.sel].g, p=dr.p; const tgt=p.o.clone().addScaledVector(p.d,dr.dist); g.position.set(tgt.x+dr.off.x,0,tgt.z+dr.off.z);
+  if(EDIT.face&&LAYREF){ const dx=LAYREF.C.x-g.position.x, dz=LAYREF.C.z-g.position.z; g.rotation.y=Math.atan2(dx,dz); } }
+function enterEdit(source){ if(source==='saved'){ if(!layoutSaved())layoutAuto(); } else if(source==='auto'||!LAYREF||!K.counter.placed)layoutAuto(); EDIT.sel=null; EDIT.drag=null; EDIT.msg=''; setPhase('edit'); editRefresh(); }
 function finishPlacement(){ scanGroup.visible=false; setPhase('ready'); }
 // ---------- GAME STATE, ORDERS, RATING ----------
 let phase='menu';
@@ -4649,27 +4678,35 @@ function drawToast(){ if(!K.toastL)return; const s=state.toastT>0?state.toast:''
   if(s)K.toastL.draw((x,p)=>{ p.x.fillStyle='rgba(0,0,0,.7)'; rr(p.x,2,2,p.c.width-4,p.c.height-4,20); p.x.fill(); p.x.font='bold 30px sans-serif'; let t=s; while(p.x.measureText(t).width>p.c.width-30&&t.length>10)t=t.slice(0,-2); p.text(t,p.c.width/2,p.c.height/2,30,'#ffe27a','center'); }); }
 
 // ----- setup / menu panel -----
-function setPhase(p){ phase=p; SP.mesh.visible=['scan','place','ready','over'].includes(p); scanGroup.visible=(p==='scan'||p==='place');
+function setPhase(p){ phase=p; SP.mesh.visible=['scan','place','ready','over','edit'].includes(p); if(typeof editRefresh==='function'&&K.counter&&K.counter.ed)for(const k of PLACE_KEYS){ K[k].ed.visible=p==='edit'; } scanGroup.visible=(p==='scan'||p==='place');
   if(p==='ready') resetGame(); if(p==='play'){ closePicker(); } hudSig='';toastSig='';bookSig='';rbSig=''; for(const t of K.tickets)t.sig=''; setupDraw(); }
 function replace(){ for(const k of PLACE_KEYS){K[k].g.visible=false;K[k].placed=false;} placeIdx=0; setPhase('scan'); }
 function setupDraw(){ SP.draw((x,p)=>{ p.bg(); const W=p.c.width, H=p.c.height;
   if(phase==='scan'){ p.text('SET UP YOUR KITCHEN',W/2,46,42,'#ffe27a','center');
-    let y=p.wrap('Stand in the middle of your play space and face where the HOT COUNTER should go. Your kitchen builds as a 4-wall around you: hot counter ahead, cooking on the left, serving counter and water on the right, supplies behind.',30,90,W-60,27);
-    const room=XRB.poly&&XRB.poly.length>=3; const info=room?'Room-scale boundary found: the kitchen is sized to it.':(inXR?'No room boundary (stationary): kitchen sized for standing here.':'Desktop preview: kitchen sized for a '+SIZE_NAME[SPACE.sizeIdx]+' space.');
-    p.wrap(info,30,y+14,W-60,25,room?'#8bff9b':'#ffcf6a');
-    p.button('BUILD KITCHEN HERE',30,H-110,W-290,76,()=>{ buildKitchen(); },{font:'bold 28px sans-serif',col:'#5fd16a'});
-    p.button(room?'Size: auto':'Size: '+SIZE_NAME[SPACE.sizeIdx],W-250,H-110,220,76,()=>{ if(!room){ SPACE.sizeIdx=(SPACE.sizeIdx+1)%3; setupDraw(); } },{col:'#9bd',font:'bold 26px sans-serif',off:room}); }
+    let y=p.wrap('Stand in the middle and face where the HOT COUNTER goes.',30,84,W-60,27);
+    const sv=!!savedLayout(); p.wrap(sv?'Saved layout found.':'Auto layout, then Edit to move and resize.',30,y+4,W-60,24,sv?'#8bff9b':'#ffcf6a');
+    if(sv){ p.button('BUILD: MY SAVED LAYOUT',30,H-290,W-60,76,()=>buildSaved(),{font:'bold 28px sans-serif',col:'#5fd16a'}); }
+    p.button(sv?'Auto layout':'BUILD: AUTO LAYOUT',30,H-200,W-60,76,()=>buildKitchen(),{font:'bold 28px sans-serif',col:sv?'#ccc':'#5fd16a'});
+    p.button('Edit layout',30,H-110,W/2-45,76,()=>enterEdit(sv?'saved':'auto'),{col:'#9bd',font:'bold 28px sans-serif'});
+    p.button('Auto size: '+SIZE_NAME[SPACE.sizeIdx],W/2+15,H-110,W/2-45,76,()=>{ SPACE.sizeIdx=(SPACE.sizeIdx+1)%3; setupDraw(); },{col:'#9bd',font:'bold 26px sans-serif'}); }
+  else if(phase==='edit'){ const k=EDIT.sel; p.text('EDIT KITCHEN',W/2,40,38,'#ffe27a','center');
+    p.text(k?PLACE_NAME[k]+'  ('+Math.round(K[k].g.scale.x*100)+'%)':'Aim at a section, hold trigger or grip, drag',W/2,86,k?32:24,k?'#fff':'#ccc','center');
+    const w=(W-90)/4; const row=(y,items)=>items.forEach((it,i)=>p.button(it[0],30+i*(w+10),y,w,70,it[1],{col:it[2]||'#ccc',off:it[3],font:'bold 24px sans-serif'}));
+    row(110,[['Size -',()=>{editScale(k,-.05);editRefresh();},'#9bd',!k],['Size +',()=>{editScale(k,.05);editRefresh();},'#9bd',!k],['All -',()=>{editAll(-.05);editRefresh();},'#ffcf6a'],['All +',()=>{editAll(.05);editRefresh();},'#ffcf6a']]);
+    row(190,[['Turn <',()=>{editTurn(k,.2);editRefresh();},'#9bd',!k||EDIT.face],['Turn >',()=>{editTurn(k,-.2);editRefresh();},'#9bd',!k||EDIT.face],['Face: '+(EDIT.face?'ON':'off'),()=>{EDIT.face=!EDIT.face;editRefresh();},'#ccc'],['Auto',()=>{layoutAuto();EDIT.sel=null;editRefresh();},'#ccc']]);
+    row(270,[['Save',()=>{EDIT.msg=saveLayout()?'Saved on this device':'Could not save here';editRefresh();},'#5fd16a'],['Load saved',()=>{EDIT.msg=layoutSaved()?'Loaded':'Nothing saved yet';editRefresh();},'#ccc',!savedLayout()],['Forget save',()=>{ try{localStorage.removeItem(LAYKEY);}catch(e){} EDIT.msg='Saved layout deleted'; editRefresh(); },'#ccc',!savedLayout()],['DONE',()=>finishPlacement(),'#5fd16a']]);
+    p.text(EDIT.msg||'Saved layouts load around where you stand',W/2,H-40,22,EDIT.msg?'#8bff9b':'#999','center'); }
   else if(phase==='ready'){ p.text('JERK & PAN',W/2,46,50,'#ffe27a','center');
     p.wrap('1  Prep: mix in the bowls (spoon) and chop veg on the board. Drop a pot or pan on a stove, pick a dish, add supplies. Salt goes in everything but patties.',28,92,W-56,23);
     p.wrap('2  Drop the flipper when pan and grill dishes flash. Tap to take food out in the GREEN zone, it goes to the hot display.',28,190,W-56,23);
     p.wrap('3  Tap a ticket, tap trays to fill the plate (drop cakes straight on it), ring 🛎 to serve. Good reviews = £ = faster deliveries. Rating F = shift over!',28,288,W-56,23);
-    p.button('OPEN THE RESTAURANT',30,H-110,W/2+60,76,()=>{ resetGame(); state.spawnT=2; setPhase('play'); },{font:'bold 28px sans-serif',col:'#5fd16a'}); p.button('Re-place',W/2+110,H-110,W/2-140,76,()=>replace(),{col:'#ccc',font:'bold 26px sans-serif'}); }
+    p.button('OPEN THE RESTAURANT',30,H-110,W*.46,76,()=>{ resetGame(); state.spawnT=2; setPhase('play'); },{font:'bold 28px sans-serif',col:'#5fd16a'}); p.button('Edit',W*.46+45,H-110,W*.2,76,()=>enterEdit('keep'),{col:'#9bd',font:'bold 26px sans-serif'}); p.button('Re-place',W*.46+W*.2+60,H-110,W*.34-90,76,()=>replace(),{col:'#ccc',font:'bold 24px sans-serif'}); }
   else if(phase==='over'){ p.text('SHIFT OVER',W/2,46,50,'#ff6a5a','center'); p.text('Rating fell to F',W/2,100,32,'#fff','center');
     p.text('Customers served: '+state.served,W/2,170,30,'#ddd','center'); p.text('Money earned: £'+state.money.toFixed(1),W/2,212,30,'#9fffa0','center'); p.text('Level reached: '+state.level+'   Perfect dishes: '+state.perfects,W/2,254,28,'#ffe27a','center'); p.text('Best 4★+ streak: '+state.best+'   Walk-outs: '+state.walkouts,W/2,294,26,'#ccc','center');
     p.button('Play again',30,H-110,W/2-45,76,()=>{ setPhase('ready'); },{font:'bold 28px sans-serif',col:'#5fd16a'}); p.button('Re-place kitchen',W/2+15,H-110,W/2-45,76,()=>replace(),{col:'#ccc',font:'bold 26px sans-serif'}); } }); }
 const spTarget=new THREE.Vector3();
 function followSetup(){ if(!SP.mesh.visible)return; camera.getWorldPosition(headP); const f=new THREE.Vector3(); camera.getWorldDirection(f); f.y=0; if(f.lengthSq()<.01)f.set(0,0,-1); f.normalize();
-  spTarget.copy(headP).addScaledVector(f,1.15); spTarget.y=headP.y-.12; SP.mesh.position.lerp(spTarget,.06); SP.mesh.lookAt(headP.x,SP.mesh.position.y,headP.z); }
+  const ed=phase==='edit'; SP.mesh.scale.setScalar(ed?.7:1); spTarget.copy(headP).addScaledVector(f,ed?.85:1.15); spTarget.y=headP.y-(ed?.5:.12); SP.mesh.position.lerp(spTarget,.06); SP.mesh.lookAt(headP.x,SP.mesh.position.y,headP.z); }
 function updateTip(){ let t=''; for(const p of ptrs){ if(p.it&&p.it.tip&&!p.held){ t=typeof p.it.tip==='function'?p.it.tip():p.it.tip; tip.mesh.position.copy(p.hit.point).add(new THREE.Vector3(0,.12,0)); camera.getWorldPosition(headP); tip.mesh.lookAt(headP.x,tip.mesh.position.y,headP.z); break; } }
   tip.mesh.visible=!!t; if(t&&t!==tipSig){ tipSig=t; tip.draw((x,p)=>{ p.x.fillStyle='rgba(0,0,0,.8)'; rr(p.x,2,2,p.c.width-4,p.c.height-4,14); p.x.fill(); let s=t; p.x.font='bold 24px sans-serif'; while(p.x.measureText(s).width>p.c.width-20&&s.length>6)s=s.slice(0,-2); p.text(s,p.c.width/2,p.c.height/2,24,'#fff','center'); }); } }
 
@@ -4691,7 +4728,7 @@ function drawRecipeBoard(){ if(!K.rb)return; const o=curOrder(); K.rb.mesh.visib
 // ----- boot -----
 const deskFloor=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.MeshStandardMaterial({color:0x4a3a2c})); deskFloor.rotation.x=-Math.PI/2; deskFloor.visible=false; scene.add(deskFloor);
 buildAll(); initLady(); K.toastL=makeLabel(1.4,.14,500); K.toastL.mesh.position.set(0,2.55,-.2); K.toastL.mesh.visible=false; K.counter.g.add(K.toastL.mesh);
-for(const id in ING) state.acc[id]=0; for(const k of PLACE_KEYS) K[k].g.visible=false;
+for(const id in ING) state.acc[id]=0; for(const k of PLACE_KEYS) K[k].g.visible=false; buildEditBoxes();
 async function startXR(){ try{ const s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['local-floor'],optionalFeatures:['bounded-floor','plane-detection','hit-test','anchors','hand-tracking']});
     renderer.setClearColor(0,0); await renderer.xr.setSession(s); inXR=true; try{ XRB.space=await s.requestReferenceSpace('bounded-floor'); }catch(e2){ XRB.space=null; } s.addEventListener('end',()=>location.reload()); setupXRControllers(); $('menu').style.display='none'; audioInit(); placeIdx=0; setPhase('scan'); }
   catch(e){ $('err').textContent='Could not start MR: '+e.message; } }
@@ -4702,5 +4739,5 @@ else { $('btnXR').disabled=true; $('err').textContent='WebXR not available here.
 let last=0; renderer.setAnimationLoop((t,frame)=>{ const dt=Math.min(.1,(t-last)/1000)||.016; last=t; if(frame){ updatePlanes(frame); updateBounds(frame); }
   updatePointers(); if(phase==='play')updateGame(dt); if(phase==='play'||phase==='ready'||phase==='over'){ refreshBins(); for(const id in trays)trayRefresh(trays[id]); drawHud(); drawBook(); drawTickets(); drawToast(); drawRecipeBoard(); }
   followSetup(); updateTip(); updateFloaters(dt); updateLady(dt); updateGhost(); renderer.render(scene,camera); });
-window.__g={SPACE,XRB,buildKitchen,layoutAt,measureSpace,setPlaceIdx:v=>{placeIdx=v;},planeData,footprint,footPoly,polyHit,PLACE_KEYS,voicePlay,VBUF,VLINES,checkSoldOut,renderPlate,camera,ladyReact,Lady,grabTool,setVessel,useTool,state,K,slots,trays,stock,ptrs,get phase(){return phase;},setPhase,autoPlace,chooseDish,dropHeld,grabIng,serveBell,onTray,pullSlot,makeOrder,selectOrder,startDesktop,curOrder,onSlot,INTER};
+window.__g={EDIT,enterEdit,editScale,editAll,saveLayout,layoutSaved,savedLayout,layoutAuto,buildSaved,LAYREF:()=>LAYREF,SPACE,XRB,buildKitchen,layoutAt,measureSpace,setPlaceIdx:v=>{placeIdx=v;},planeData,footprint,footPoly,polyHit,PLACE_KEYS,voicePlay,VBUF,VLINES,checkSoldOut,renderPlate,camera,ladyReact,Lady,grabTool,setVessel,useTool,state,K,slots,trays,stock,ptrs,get phase(){return phase;},setPhase,autoPlace,chooseDish,dropHeld,grabIng,serveBell,onTray,pullSlot,makeOrder,selectOrder,startDesktop,curOrder,onSlot,INTER};
 </script></body></html>
